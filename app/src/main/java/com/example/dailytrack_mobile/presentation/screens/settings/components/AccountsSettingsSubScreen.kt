@@ -88,6 +88,9 @@ import com.example.dailytrack_mobile.presentation.screens.settings.AccountsSetti
 import com.example.dailytrack_mobile.presentation.util.Currencies
 import com.example.dailytrack_mobile.presentation.util.Dimens
 import com.example.dailytrack_mobile.presentation.util.formatMoney
+import com.example.dailytrack_mobile.presentation.util.rupeeEquivalent
+import com.example.dailytrack_mobile.presentation.util.CurrencyTotal
+import com.example.dailytrack_mobile.presentation.util.splitsByCurrency
 
 private val CardColor = Color(0xFFEC4899)
 private const val MAX_NAME = 50
@@ -168,7 +171,7 @@ fun AccountsSettingsSubScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 96.dp)
             ) {
-                item { Summary(state.savingsTotal, state.savings.size, state.cards.size) }
+                item { Summary(state.savingsTotal, state.savingsByCurrency, state.savings.size, state.cards.size) }
 
                 item {
                     Spacer(Modifier.height(6.dp))
@@ -434,7 +437,7 @@ fun FirstAccountCard(
 
 /** What's in savings altogether, and how many of each there are. */
 @Composable
-private fun Summary(total: Double, savings: Int, cards: Int) {
+private fun Summary(total: Double, byCurrency: List<CurrencyTotal>, savings: Int, cards: Int) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
@@ -449,11 +452,27 @@ private fun Summary(total: Double, savings: Int, cards: Int) {
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             color = colors.onPrimaryContainer.copy(alpha = 0.7f)
         )
-        Text(
-            text = formatMoney(total, Currencies.HOME),
-            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black),
-            color = colors.onPrimaryContainer
-        )
+        if (!splitsByCurrency(byCurrency)) {
+            Text(
+                text = formatMoney(total, Currencies.HOME),
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black),
+                color = colors.onPrimaryContainer
+            )
+        } else {
+            // Like clocks for two cities: each currency's accounts in their own money.
+            byCurrency.forEach { line ->
+                Text(
+                    text = formatMoney(line.amount, line.currency),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
+                    color = colors.onPrimaryContainer
+                )
+            }
+            Text(
+                text = "≈ ${formatMoney(total, Currencies.HOME)} altogether",
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onPrimaryContainer.copy(alpha = 0.75f)
+            )
+        }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CountChip(Icons.Default.AccountBalance, if (savings == 1) "1 account" else "$savings accounts")
@@ -514,12 +533,25 @@ private fun AccountRow(account: AccountDto, creditCard: Boolean, onClick: (() ->
         val amount = if (creditCard) account.usedThisMonth?.let { -it } else account.balance
         if (amount != null) {
             Spacer(Modifier.width(8.dp))
-            Text(
-                text = formatMoney(amount, account.currency),
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                color = colors.onSurface,
-                maxLines = 1
-            )
+            // In another currency: its own amount, and the rupees under it.
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = formatMoney(amount, account.currency),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    softWrap = false
+                )
+                rupeeEquivalent(amount, account.currency, account.inrRate)?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
         }
     }
 }

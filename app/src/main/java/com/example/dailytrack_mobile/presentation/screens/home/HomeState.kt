@@ -29,6 +29,12 @@ data class HomeState(
 
     fun currencyOf(account: String): String = accounts.firstOrNull { it.account == account }?.currency ?: "INR"
 
+    /** Each currency's savings added up in that currency (BHD beside rupees); cards keep no balance. */
+    val bankBalancesByCurrency: List<com.example.dailytrack_mobile.presentation.util.CurrencyTotal>
+        get() = com.example.dailytrack_mobile.presentation.util.totalsByCurrency(
+            accounts.filter { it.balanceTracked && !it.isCreditCard }.map { it.currency to it.balance }
+        )
+
     /** In rupees: other currencies at today's rate. */
     val totalBankBalance: Double
         get() = accounts

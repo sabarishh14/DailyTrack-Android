@@ -27,7 +27,8 @@ data class AccountDto(
     @Json(name = "archived") val archived: Boolean = false
 ) {
     /** [amount] of this account's currency in rupees; as-is without a rate. */
-    fun toRupees(amount: Double): Double = amount * (inrRate ?: 1.0)
+    fun toRupees(amount: Double): Double =
+        com.example.dailytrack_mobile.presentation.util.toRupees(amount, inrRate)
 }
 
 /**

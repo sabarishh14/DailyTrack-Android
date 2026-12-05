@@ -6,6 +6,8 @@ import com.example.dailytrack_mobile.data.remote.dto.AccountDto
 import com.example.dailytrack_mobile.data.repository.MoneyRepository
 import com.example.dailytrack_mobile.data.repository.isCcAccount
 import com.example.dailytrack_mobile.presentation.util.Currencies
+import com.example.dailytrack_mobile.presentation.util.CurrencyTotal
+import com.example.dailytrack_mobile.presentation.util.totalsByCurrency
 import com.example.dailytrack_mobile.presentation.util.formatMoney
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,8 +44,11 @@ class AccountsSettingsVM @Inject constructor(
         val addedCount: Int = 0,
         val message: String? = null
     ) {
-        /** In rupees: accounts in another currency at today's rate. */
-        val savingsTotal: Double get() = savings.sumOf { it.toRupees(it.balance ?: 0.0) }
+        /** In rupees: accounts in another currency at today's rate. Tracked ones only, like Home and the web. */
+        val savingsTotal: Double get() = savings.filter { it.balanceTracked }.sumOf { it.toRupees(it.balance ?: 0.0) }
+        /** The same, a total per currency in its own money (BHD beside rupees). */
+        val savingsByCurrency: List<CurrencyTotal>
+            get() = totalsByCurrency(savings.filter { it.balanceTracked }.map { it.currency to (it.balance ?: 0.0) })
         val names: Set<String> get() = (savings + cards).map { it.account.lowercase() }.toSet()
     }
 

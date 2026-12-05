@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,6 +68,10 @@ import com.example.dailytrack_mobile.presentation.screens.money.components.forma
 import com.example.dailytrack_mobile.presentation.util.Dimens
 import com.example.dailytrack_mobile.presentation.util.indianNumber
 import com.example.dailytrack_mobile.presentation.util.formatMoney
+import com.example.dailytrack_mobile.presentation.util.rupeeEquivalent
+import com.example.dailytrack_mobile.presentation.util.CurrencyTotal
+import com.example.dailytrack_mobile.presentation.util.Currencies
+import com.example.dailytrack_mobile.presentation.util.splitsByCurrency
 import java.time.Month
 import java.time.format.TextStyle
 import java.util.Calendar
@@ -288,6 +293,7 @@ fun HomeScreen(
             if (showBalances && !firstRun && !sparse) item {
                 NetWorthSection(
                     totalBankBalance = apiBankBalance,
+                    balancesByCurrency = homeState.bankBalancesByCurrency,
                     totalNetWorth = totalNetWorth,
                     accountCount = apiAccounts.size,
                     isLoading = homeState.isLoading,
@@ -300,6 +306,7 @@ fun HomeScreen(
                 BankAccountsSection(
                     accounts = apiAccounts,
                     totalBankBalance = apiBankBalance,
+                    balancesByCurrency = homeState.bankBalancesByCurrency,
                     isLoading = homeState.isLoading,
                     onSetMinBalance = if (access.fullMoneyAccess) setMinBalance else null,
                     onSetCardBudget = if (access.fullMoneyAccess) setCardBudget else null
@@ -359,6 +366,8 @@ fun HomeScreen(
 private fun NetWorthSection(
     totalBankBalance: Double,
     totalNetWorth: Double,
+    /** Accounts in more than one currency: a figure for each, side by side. */
+    balancesByCurrency: List<CurrencyTotal> = emptyList(),
     accountCount: Int,
     isLoading: Boolean,
     isInvestFiltered: Boolean = false,
@@ -411,15 +420,45 @@ private fun NetWorthSection(
                             targetState = isBalanceVisible,
                             label       = "BankBalanceVisibility"
                         ) { visible ->
-                            FitText(
-                                text  = if (visible) formatCurrencyFull(totalBankBalance) else "₹XXXX",
-                                style = MaterialTheme.typography.displaySmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize   = dims.fontSizeDisplayLarge,
-                                    letterSpacing = if (visible) 0.sp else 2.sp
-                                ),
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            if (!splitsByCurrency(balancesByCurrency)) {
+                                FitText(
+                                    text  = if (visible) formatCurrencyFull(totalBankBalance) else "₹XXXX",
+                                    style = MaterialTheme.typography.displaySmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize   = dims.fontSizeDisplayLarge,
+                                        letterSpacing = if (visible) 0.sp else 2.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                // Like clocks for two cities: each currency's accounts in their own money.
+                                val several = balancesByCurrency.size > 1
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    balancesByCurrency.forEach { total ->
+                                        FitText(
+                                            text  = if (visible) formatMoney(total.amount, total.currency)
+                                                    else "${Currencies.symbol(total.currency)}XXXX",
+                                            style = MaterialTheme.typography.displaySmall.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize   = if (several) dims.fontSizeDisplayLarge * 0.78f else dims.fontSizeDisplayLarge,
+                                                letterSpacing = if (visible) 0.sp else 2.sp
+                                            ),
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    if (visible) {
+                                        Text(
+                                            text  = "≈ ${formatCurrencyFull(totalBankBalance)} altogether",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -528,6 +567,8 @@ private fun NetWorthSection(
 private fun BankAccountsSection(
     accounts: List<AccountInfo>,
     totalBankBalance: Double,
+    /** Accounts in more than one currency: a total for each, side by side. */
+    balancesByCurrency: List<CurrencyTotal> = emptyList(),
     isLoading: Boolean,
     /** Null for users who can't change account settings: cards then aren't tappable. */
     onSetMinBalance: ((String, Double?) -> Unit)? = null,
@@ -539,7 +580,9 @@ private fun BankAccountsSection(
     var editingMinFor by remember { mutableStateOf<AccountInfo?>(null) }
     var editingBudgetFor by remember { mutableStateOf<AccountInfo?>(null) }
     // In rupees: cards in another currency at today's rate.
-    val cardsUsed = accounts.filter { it.isCreditCard }.sumOf { (it.usedThisMonth ?: 0.0) * (it.inrRate ?: 1.0) }
+    val cardsUsed = accounts.filter { it.isCreditCard }.sumOf {
+        com.example.dailytrack_mobile.presentation.util.toRupees(it.usedThisMonth ?: 0.0, it.inrRate)
+    }
 
     editingMinFor?.let { account ->
         MinBalanceDialog(
@@ -745,11 +788,33 @@ private fun BankAccountsSection(
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Text(
-                            text  = formatCurrencyFull(totalBankBalance),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        if (!splitsByCurrency(balancesByCurrency)) {
+                            Text(
+                                text  = formatCurrencyFull(totalBankBalance),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            // Each currency's accounts in their own money, then all of it in rupees.
+                            Column(horizontalAlignment = Alignment.End) {
+                                balancesByCurrency.forEach { total ->
+                                    Text(
+                                        text  = formatMoney(total.amount, total.currency),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                                Text(
+                                    text  = "≈ ${formatCurrencyFull(totalBankBalance)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
                     }
                     // Card spending stays out of the total: it's this month's, not money held.
                     if (cardsUsed > 0) {
@@ -820,13 +885,25 @@ private fun BankAccountRow(account: AccountInfo, onClick: (() -> Unit)? = null) 
             }
         }
         Spacer(modifier = Modifier.width(dims.itemSpacingMedium))
-        Text(
-            text     = formatMoney(shownAmount(account), account.currency),
-            style    = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-            color    = if (level == null || level == BalanceLevel.OK) MaterialTheme.colorScheme.onSurface else balanceLevelColor(level),
-            maxLines = 1,
-            softWrap = false
-        )
+        // In another currency: its own amount, and the rupees under it.
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text     = formatMoney(shownAmount(account), account.currency),
+                style    = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                color    = if (level == null || level == BalanceLevel.OK) MaterialTheme.colorScheme.onSurface else balanceLevelColor(level),
+                maxLines = 1,
+                softWrap = false
+            )
+            rupeeEquivalent(shownAmount(account), account.currency, account.inrRate)?.let {
+                Text(
+                    text     = it,
+                    style    = MaterialTheme.typography.labelSmall,
+                    color    = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
     }
 }
 
@@ -890,6 +967,15 @@ private fun BankAccountCard(
                     color    = if (level == null || level == BalanceLevel.OK) MaterialTheme.colorScheme.primary else balanceLevelColor(level),
                     minFontSize = 10.sp
                 )
+                // In another currency: the rupees under its own amount.
+                rupeeEquivalent(shownAmount(account), account.currency, account.inrRate)?.let {
+                    OneLineText(
+                        text     = it,
+                        style    = MaterialTheme.typography.labelSmall,
+                        color    = MaterialTheme.colorScheme.onSurfaceVariant,
+                        minFontSize = 9.sp
+                    )
+                }
                 AccountCaption(account, level)
             }
         }

@@ -2,6 +2,8 @@ package com.example.dailytrack_mobile.presentation.util
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import java.math.BigDecimal
+import java.math.RoundingMode
 import kotlin.math.abs
 
 /** Each account's currency, for entry forms deep in the tree (provided by MainScreen). */
@@ -41,8 +43,54 @@ object Currencies {
     fun isForeign(code: String?): Boolean = code != null && code != HOME
 }
 
-/** "₹1,250.00", "$12.50", "-AED 40.00": an amount in its currency. */
+/**
+ * "₹12,34,567.00", "$1,250.50", "-AED 40.00": an amount in its currency, grouped
+ * the Indian way like the totals beside it and the web app.
+ */
 fun formatMoney(amount: Double, currency: String?, decimals: Int = 2): String {
-    val sign = if (amount < 0) "-" else ""
-    return "$sign${Currencies.symbol(currency)}${"%,.${decimals}f".format(abs(amount))}"
+    val digits = indianNumber(abs(amount), decimals)
+    val sign = if (amount < 0 && digits.any { it in '1'..'9' }) "-" else ""
+    return "$sign${Currencies.symbol(currency)}$digits"
+}
+
+/** What the accounts in one currency hold together, in that currency. */
+data class CurrencyTotal(val currency: String, val amount: Double)
+
+/**
+ * Balances added up per currency, each in its own, like clocks for two cities:
+ * the Bahrain accounts' BHD beside the Indian accounts' rupees. Rupees first,
+ * then the rest by code. [balances] are (currency, balance) pairs.
+ */
+fun totalsByCurrency(balances: List<Pair<String?, Double>>): List<CurrencyTotal> =
+    balances
+        .groupBy({ it.first?.takeIf { code -> code.isNotBlank() } ?: Currencies.HOME }, { it.second })
+        .map { (code, amounts) ->
+            CurrencyTotal(code, BigDecimal.valueOf(amounts.sum()).setScale(2, RoundingMode.HALF_UP).toDouble())
+        }
+        .sortedWith(compareBy<CurrencyTotal> { it.currency != Currencies.HOME }.thenBy { it.currency })
+
+/** Whether [totals] need showing one per currency rather than as one rupee figure. */
+fun splitsByCurrency(totals: List<CurrencyTotal>): Boolean =
+    totals.size > 1 || totals.any { Currencies.isForeign(it.currency) }
+
+/**
+ * "≈ ₹1,04,321": what a foreign account's [amount] comes to in rupees at today's
+ * rate, shown under it like a second clock. Null for rupee accounts and without a rate.
+ */
+fun rupeeEquivalent(amount: Double, currency: String?, inrRate: Double?): String? {
+    if (!Currencies.isForeign(currency) || inrRate == null) return null
+    return "≈ " + formatMoney(toRupees(amount, inrRate), Currencies.HOME, 0)
+}
+
+/**
+ * [amount] of an account's currency in rupees at [inrRate] (rupees per unit),
+ * rounded to the paisa exactly as the server rounds balance_inr, so totals on
+ * the phone and the web come out the same. As-is without a rate (the web does
+ * the same).
+ */
+fun toRupees(amount: Double, inrRate: Double?): Double {
+    if (inrRate == null) return amount
+    val product = amount * inrRate
+    if (!product.isFinite()) return product
+    return BigDecimal(product).setScale(2, RoundingMode.HALF_EVEN).toDouble()
 }

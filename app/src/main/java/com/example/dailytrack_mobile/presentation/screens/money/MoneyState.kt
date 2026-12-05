@@ -91,8 +91,8 @@ data class AccountInfo(
     /** Rupees per unit today, for totals; null when there's no rate. */
     val inrRate: Double? = null
 ) {
-    /** The balance in rupees, for adding up with other accounts. */
-    val balanceInRupees: Double get() = balance * (inrRate ?: 1.0)
+    /** The balance in rupees, for adding up with other accounts (as the web does). */
+    val balanceInRupees: Double get() = com.example.dailytrack_mobile.presentation.util.toRupees(balance, inrRate)
 
     /** What a card's budget is measured against. */
     val budgetUsed: Double get() = budgetUsedThisMonth ?: usedThisMonth ?: 0.0
