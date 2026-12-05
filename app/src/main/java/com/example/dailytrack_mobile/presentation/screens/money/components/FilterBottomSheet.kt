@@ -30,6 +30,7 @@ import java.time.LocalDate
 import java.time.Month
 import java.time.format.TextStyle
 import java.util.Locale
+import com.example.dailytrack_mobile.presentation.components.OneLineText
 import com.example.dailytrack_mobile.presentation.components.rememberSheetHeight
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -250,11 +251,12 @@ fun FilterBottomSheet(
                 ) {
                     OutlinedButton(
                         onClick = onDismiss,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(dims.buttonHeight)
+                            .heightIn(min = dims.buttonHeight)
                     ) {
-                        Text(
+                        OneLineText(
                             text = "Cancel",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                         )
@@ -262,16 +264,18 @@ fun FilterBottomSheet(
 
                     Button(
                         onClick = { onApply(draftFilters) },
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         modifier = Modifier
                             .weight(1.5f)
-                            .height(dims.buttonHeight),
+                            .heightIn(min = dims.buttonHeight),
                             colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         val count = draftFilters.activeFilterCount
-                        Text(
+                        // One line, shrinking a little if it must, rather than wrapping in the button.
+                        OneLineText(
                             text = if (count > 0) "Apply Filters ($count)" else "Apply Filters",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                         )

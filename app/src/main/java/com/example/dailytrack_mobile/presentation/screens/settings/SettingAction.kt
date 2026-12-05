@@ -30,6 +30,8 @@ sealed interface SettingsAction {
     object OnPushInvestmentsToSheets : SettingsAction
     object OnReconcileBalances : SettingsAction
     data class OnReconcileBalancesSheetVisible(val visible: Boolean) : SettingsAction
+    /** What the bank shows for [account], typed in Reconcile; null clears it. */
+    data class OnSetRealBalance(val account: String, val real: Double?) : SettingsAction
     data class OnLetterboxdDialogVisible(val visible: Boolean) : SettingsAction
     data class OnLetterboxdSyncStarted(val username: String) : SettingsAction
     /** A Letterboxd export picked in the file picker. */

@@ -294,6 +294,8 @@ internal fun SyncSettingsSubScreen(
             accounts = state.reconcileAccounts,
             isLoadingAccounts = state.isLoadingReconcileAccounts,
             scanTask = state.balanceReconcile,
+            note = state.reconcileNote,
+            onSetRealBalance = { account, real -> onAction(SettingsAction.OnSetRealBalance(account, real)) },
             onScanClicked = { onAction(SettingsAction.OnReconcileBalances) },
             onDismiss = { onAction(SettingsAction.OnReconcileBalancesSheetVisible(false)) }
         )

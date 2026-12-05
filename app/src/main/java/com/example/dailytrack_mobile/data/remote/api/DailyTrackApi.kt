@@ -7,6 +7,7 @@ import com.example.dailytrack_mobile.data.remote.dto.AccessUsersResponseDto
 import com.example.dailytrack_mobile.data.remote.dto.AccountDto
 import com.example.dailytrack_mobile.data.remote.dto.CreateAccountRequestDto
 import com.example.dailytrack_mobile.data.remote.dto.CreateAccountResponseDto
+import com.example.dailytrack_mobile.data.remote.dto.DeleteAccountResponseDto
 import com.example.dailytrack_mobile.data.remote.dto.MeResponseDto
 import com.example.dailytrack_mobile.data.remote.dto.AddActivityRequestDto
 import com.example.dailytrack_mobile.data.remote.dto.AddManualAssetRequestDto
@@ -64,7 +65,18 @@ interface DailyTrackApi {
     @GET("/api/accounts")
     suspend fun getAccounts(): List<AccountDto>
 
-    /** Account settings; send only the fields to change. "" clears min_balance. */
+    /** Every account, with those deleted but kept for their history ([AccountDto.archived]). */
+    @GET("/api/accounts?include_archived=1")
+    suspend fun getAccountsWithDeleted(): List<AccountDto>
+
+    /** Deletes an account; one with transactions is hidden instead, its history kept. */
+    @DELETE("/api/accounts")
+    suspend fun deleteAccount(@Query("account") account: String): Response<DeleteAccountResponseDto>
+
+    /**
+     * Account settings; send only the fields to change. "" clears min_balance,
+     * monthly_budget and real_balance; archived=false brings a deleted one back.
+     */
     @PUT("/api/accounts")
     suspend fun updateAccount(@Body body: Map<String, @JvmSuppressWildcards Any>): ApiResponseDto
 

@@ -1,6 +1,7 @@
 package com.example.dailytrack_mobile.presentation.components
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -8,8 +9,44 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import kotlin.math.floor
+
+/**
+ * One line that shrinks to fit, down to [minFontSize]: for labels on buttons,
+ * tabs and pills that share a row, and amounts in narrow cards. Large text (or
+ * a large Display size) makes them a little smaller instead of breaking them
+ * over lines or cutting them off. Never grows past [style]'s size.
+ *
+ * Plain Text underneath, so unlike [FitText] it can sit in a row sized with
+ * IntrinsicSize.
+ */
+@Composable
+fun OneLineText(
+    text: String,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    textAlign: TextAlign? = null,
+    minFontSize: TextUnit = 10.sp
+) {
+    val maxFontSize = style.fontSize
+    Text(
+        text = text,
+        modifier = modifier,
+        color = color,
+        textAlign = textAlign,
+        style = style,
+        maxLines = 1,
+        softWrap = false,
+        autoSize = if (maxFontSize.isSp && maxFontSize.value > minFontSize.value) {
+            TextAutoSize.StepBased(minFontSize = minFontSize, maxFontSize = maxFontSize, stepSize = 0.5.sp)
+        } else null
+    )
+}
 
 /**
  * One line that shrinks to fit its width instead of wrapping — for hero

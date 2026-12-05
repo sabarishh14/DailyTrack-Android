@@ -36,6 +36,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -76,8 +78,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.dailytrack_mobile.data.remote.dto.AccountDto
+import com.example.dailytrack_mobile.data.repository.isCcAccount
 import com.example.dailytrack_mobile.presentation.components.CardBudgetDialog
 import com.example.dailytrack_mobile.presentation.components.CurrencyPicker
+import com.example.dailytrack_mobile.presentation.components.DeleteAccountButton
 import com.example.dailytrack_mobile.presentation.components.topBarIconButtonColors
 import com.example.dailytrack_mobile.presentation.components.transaction.bankColor
 import com.example.dailytrack_mobile.presentation.screens.settings.AccountsSettingsVM
@@ -102,6 +106,7 @@ fun AccountsSettingsSubScreen(
     var adding by rememberSaveable { mutableStateOf(false) }
     var editingMin by remember { mutableStateOf<AccountDto?>(null) }
     var editingBudget by remember { mutableStateOf<AccountDto?>(null) }
+    var deleting by remember { mutableStateOf<AccountDto?>(null) }
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -202,9 +207,28 @@ fun AccountsSettingsSubScreen(
                         }
                     }
                 }
+                if (state.deleted.isNotEmpty()) {
+                    item {
+                        Spacer(Modifier.height(6.dp))
+                        SettingsSectionLabel("Deleted accounts")
+                    }
+                    item {
+                        SettingsCard {
+                            state.deleted.forEachIndexed { index, account ->
+                                if (index > 0) SettingsDivider()
+                                DeletedAccountRow(
+                                    account = account,
+                                    busy = state.busy == account.account,
+                                    onRestore = { viewModel.restore(account) }
+                                )
+                            }
+                        }
+                    }
+                }
                 item {
                     Text(
-                        text = "Tap a savings account to edit its balance or minimum, or a card to set its monthly budget.",
+                        text = "Tap a savings account to edit its balance, what the bank shows or its minimum, " +
+                            "or a card to set its monthly budget. Delete an account from there too.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
@@ -227,9 +251,13 @@ fun AccountsSettingsSubScreen(
     editingMin?.let { account ->
         MinBalanceDialog(
             account = account,
-            onSave = { balance, min ->
-                viewModel.saveAccount(account, balance, min)
+            onSave = { balance, min, real ->
+                viewModel.saveAccount(account, balance, min, real)
                 editingMin = null
+            },
+            onDelete = {
+                editingMin = null
+                deleting = account
             },
             onDismiss = { editingMin = null }
         )
@@ -244,8 +272,87 @@ fun AccountsSettingsSubScreen(
                 viewModel.setCardBudget(card.account, budget)
                 editingBudget = null
             },
+            onDelete = {
+                editingBudget = null
+                deleting = card
+            },
             onDismiss = { editingBudget = null }
         )
+    }
+    deleting?.let { account ->
+        ConfirmDeleteDialog(
+            account = account,
+            onConfirm = {
+                viewModel.delete(account)
+                deleting = null
+            },
+            onDismiss = { deleting = null }
+        )
+    }
+}
+
+/**
+ * Are you sure? Says what happens to an account with transactions: hidden, not
+ * gone, and how to bring it back.
+ */
+@Composable
+private fun ConfirmDeleteDialog(account: AccountDto, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+        title = { Text("Delete ${account.account}?") },
+        text = {
+            Text(
+                text = "If it has transactions it's hidden instead: it leaves your balances and account lists, " +
+                    "its transactions stay in your history, and you can restore it under Deleted accounts.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text("Delete", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+/** An account deleted with its history kept, and bringing it back. */
+@Composable
+private fun DeletedAccountRow(account: AccountDto, busy: Boolean, onRestore: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AccountBadge(isCcAccount(account.account), colors.onSurfaceVariant, 36.dp)
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = account.account,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.onSurface.copy(alpha = 0.75f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "Hidden · its transactions are kept",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.width(4.dp))
+        if (busy) {
+            CircularProgressIndicator(modifier = Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
+        } else {
+            TextButton(onClick = onRestore) {
+                Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Restore", fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+            }
+        }
     }
 }
 
@@ -389,7 +496,7 @@ private fun AccountRow(account: AccountDto, creditCard: Boolean, onClick: (() ->
                 text = account.account,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = colors.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
@@ -719,16 +826,26 @@ private fun MoneyField(value: String, onChange: (String) -> Unit, label: String,
 
 // ── A savings account's minimum ──────────────────────────────────────────────
 
-/** Set, change or remove the balance a savings account shouldn't drop below. */
-/** A savings account's balance (set to what the bank shows) and its minimum. Blank minimum = none. */
+/**
+ * A savings account's tracked balance, what the bank itself shows (compared in
+ * Reconcile), and its minimum. Blank real balance = not set; blank minimum = none.
+ */
 @Composable
-private fun MinBalanceDialog(account: AccountDto, onSave: (balance: Double, min: Double?) -> Unit, onDismiss: () -> Unit) {
+private fun MinBalanceDialog(
+    account: AccountDto,
+    onSave: (balance: Double, min: Double?, real: Double?) -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit
+) {
     fun plain(v: Double?) = v?.let { if (it % 1.0 == 0.0) "%.0f".format(it) else "%.2f".format(it) } ?: ""
     var balanceText by remember { mutableStateOf(plain(account.balance)) }
+    var realText by remember { mutableStateOf(plain(account.realBalance)) }
     var minText by remember { mutableStateOf(plain(account.minBalance)) }
     val balance = amount(balanceText)
+    val real = amount(realText)
     val min = amount(minText)
     val minOk = minText.isBlank() || min != null
+    val realOk = realText.isBlank() || real != null
     val accent = bankColor(account.account) ?: MaterialTheme.colorScheme.primary
     val clean: (String) -> String = { new ->
         val c = new.filter { it.isDigit() || it == '.' }
@@ -739,12 +856,28 @@ private fun MinBalanceDialog(account: AccountDto, onSave: (balance: Double, min:
         icon = { AccountBadge(creditCard = false, accent = accent, size = 36.dp) },
         title = { Text(account.account) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 OutlinedTextField(
                     value = balanceText,
                     onValueChange = { balanceText = clean(it) },
                     label = { Text("Balance") },
+                    supportingText = { Text("What DailyTrack tracks; transactions move it.") },
                     prefix = { Text(Currencies.symbol(account.currency)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = realText,
+                    onValueChange = { realText = clean(it) },
+                    label = { Text("Real balance (optional)") },
+                    supportingText = { Text("What the bank app shows. Reconcile compares the two.") },
+                    prefix = { Text(Currencies.symbol(account.currency)) },
+                    placeholder = { Text("Not set") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     shape = RoundedCornerShape(12.dp),
@@ -761,12 +894,13 @@ private fun MinBalanceDialog(account: AccountDto, onSave: (balance: Double, min:
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
+                DeleteAccountButton(onDelete)
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { balance?.let { onSave(it, min) } },
-                enabled = balance != null && minOk
+                onClick = { balance?.let { onSave(it, min, real) } },
+                enabled = balance != null && minOk && realOk
             ) { Text("Save", fontWeight = FontWeight.Bold) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }

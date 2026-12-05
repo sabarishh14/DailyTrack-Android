@@ -354,6 +354,68 @@ class MoneyRepository @Inject constructor(
         account
     }
 
+    /**
+     * Deletes an account. One with transactions is hidden instead: it leaves
+     * balances, totals and pickers, its history stays, and [restoreAccount]
+     * brings it back. Fails with the server's reason.
+     */
+    suspend fun deleteAccount(account: String): Result<AccountRemoval> = runCatching {
+        check(!demoDataManager.isDemoModeEnabled()) { "Not available in demo mode" }
+        val response = api.deleteAccount(account)
+        val body = response.body()
+        if (!response.isSuccessful || body?.success != true) {
+            throw Exception(errorMessage(response.errorBody()?.string()) ?: body?.message ?: "Couldn't delete $account")
+        }
+        synchronized(this) {
+            cachedAccounts = cachedAccounts?.filterNot { it.account == account }
+            cachedAccountNames = cachedAccountNames.filterNot { it == account }.toMutableList()
+            try { listCache.write(KEY_ACCOUNTS, getCachedAccounts()) } catch (_: Exception) {}
+        }
+        // Home, Money and the account pickers drop it from here.
+        demoDataManager.notifyDataUpdated()
+        AccountRemoval(deleted = body.deleted, transactions = body.transactions)
+    }
+
+    /** Accounts deleted while they had transactions, which can be brought back. */
+    suspend fun getDeletedAccounts(): Result<List<AccountDto>> = runCatching {
+        if (demoDataManager.isDemoModeEnabled()) emptyList()
+        else api.getAccountsWithDeleted().filter { it.archived }
+    }
+
+    /** Brings back an account deleted with its history kept. */
+    suspend fun restoreAccount(account: String): Result<Unit> = runCatching {
+        check(!demoDataManager.isDemoModeEnabled()) { "Not available in demo mode" }
+        val response = withServerReason { api.updateAccount(mapOf("account" to account, "archived" to false)) }
+        if (!response.success) throw Exception(response.message ?: "Couldn't restore $account")
+        getAccounts(forceRefresh = true).getOrThrow()
+        demoDataManager.notifyDataUpdated()
+    }
+
+    /**
+     * Sets what the bank itself shows for an account, or clears it ([real] null).
+     * Reconcile compares it with the tracked balance; the tracked one is left alone.
+     */
+    suspend fun setRealBalance(account: String, real: Double?): Result<Unit> = runCatching {
+        check(!demoDataManager.isDemoModeEnabled()) { "Not available in demo mode" }
+        val response = withServerReason { api.updateAccount(mapOf("account" to account, "real_balance" to (real ?: ""))) }
+        if (!response.success) throw Exception(response.message ?: "Couldn't save the real balance")
+        synchronized(this) {
+            cachedAccounts = cachedAccounts?.map { if (it.account == account) it.copy(realBalance = real) else it }
+        }
+    }
+
+    /** The "message" of a JSON error body, if it has one. */
+    private fun errorMessage(body: String?): String? = body?.let {
+        runCatching { org.json.JSONObject(it).optString("message") }.getOrNull()
+    }?.takeIf { it.isNotBlank() }
+
+    /** Runs [call], turning an HTTP error into the server's own reason when it gave one. */
+    private suspend fun <T> withServerReason(call: suspend () -> T): T = try {
+        call()
+    } catch (e: retrofit2.HttpException) {
+        throw Exception(errorMessage(e.response()?.errorBody()?.string()) ?: e.message(), e)
+    }
+
     /** Lets the server push low-balance alerts to this phone. Best effort. */
     suspend fun registerPushToken(token: String) {
         if (demoDataManager.isDemoModeEnabled()) return
@@ -685,3 +747,6 @@ class MoneyRepository @Inject constructor(
         true
     }
 }
+
+/** What deleting an account did: gone for good, or hidden with [transactions] kept. */
+data class AccountRemoval(val deleted: Boolean, val transactions: Int)

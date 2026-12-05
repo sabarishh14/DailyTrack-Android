@@ -293,9 +293,11 @@ class SettingsVM @Inject constructor(
             }
 
             is SettingsAction.OnReconcileBalancesSheetVisible -> {
-                _state.update { it.copy(showReconcileBalancesSheet = action.visible) }
+                _state.update { it.copy(showReconcileBalancesSheet = action.visible, reconcileNote = null) }
                 if (action.visible) loadReconcileAccounts()
             }
+
+            is SettingsAction.OnSetRealBalance -> setRealBalance(action.account, action.real)
 
             is SettingsAction.OnLetterboxdDialogVisible -> {
                 _state.update { it.copy(isLetterboxdDialogVisible = action.visible) }
@@ -608,6 +610,24 @@ class SettingsVM @Inject constructor(
                         )
                     }
                 }
+        }
+    }
+
+    private fun setRealBalance(account: String, real: Double?) {
+        val repository = moneyRepository ?: return
+        viewModelScope.launch {
+            repository.setRealBalance(account, real)
+                .onSuccess {
+                    val currency = _state.value.reconcileAccounts.firstOrNull { it.account == account }?.currency
+                    _state.update { s ->
+                        s.copy(
+                            reconcileAccounts = s.reconcileAccounts.map { if (it.account == account) it.copy(realBalance = real) else it },
+                            reconcileNote = if (real == null) "$account: real balance cleared"
+                            else "$account: real balance set to ${com.example.dailytrack_mobile.presentation.util.formatMoney(real, currency ?: "INR")}"
+                        )
+                    }
+                }
+                .onFailure { e -> _state.update { it.copy(reconcileNote = e.message ?: "Couldn't save the real balance") } }
         }
     }
 

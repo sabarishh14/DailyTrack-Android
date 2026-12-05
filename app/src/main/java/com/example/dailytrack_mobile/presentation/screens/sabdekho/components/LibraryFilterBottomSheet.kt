@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.dailytrack_mobile.presentation.components.OneLineText
 import com.example.dailytrack_mobile.presentation.components.rememberSheetHeight
 import com.example.dailytrack_mobile.presentation.screens.sabdekho.RatingSteps
 import com.example.dailytrack_mobile.presentation.screens.sabdekho.SabdekhoState
@@ -174,19 +175,22 @@ fun LibraryFilterBottomSheet(
                 ) {
                     OutlinedButton(
                         onClick = onDismiss,
-                        modifier = Modifier.weight(1f).height(dims.buttonHeight)
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = dims.buttonHeight)
                     ) {
-                        Text("Cancel", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+                        OneLineText("Cancel", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
                     }
                     Button(
                         onClick = { onApply(draftYear, draftMonth, draftWeek, draftLanguage, draftWeekday, draftRating) },
-                        modifier = Modifier.weight(1.5f).height(dims.buttonHeight),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1.5f).heightIn(min = dims.buttonHeight),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
-                        Text(
+                        // One line, shrinking a little if it must, rather than wrapping in the button.
+                        OneLineText(
                             text = if (activeCount > 0) "Apply Filters ($activeCount)" else "Apply Filters",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                         )

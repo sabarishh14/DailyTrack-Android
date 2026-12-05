@@ -1,6 +1,7 @@
 package com.example.dailytrack_mobile.presentation.screens.forms
 
 import com.example.dailytrack_mobile.presentation.util.accountCurrency
+import com.example.dailytrack_mobile.presentation.components.OneLineText
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -609,7 +610,7 @@ fun AddMoneyScreen(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                 }
-                Text(
+                OneLineText(
                     text = when {
                         formState.isSaving && count > 1 -> "Saving $count transactions…"
                         formState.isSaving -> "Saving transaction…"

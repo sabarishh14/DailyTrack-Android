@@ -56,6 +56,8 @@ data class SettingsState(
     val showReconcileBalancesSheet: Boolean = false,
     val reconcileAccounts: List<AccountInfo> = emptyList(),
     val isLoadingReconcileAccounts: Boolean = false,
+    /** What happened to the last real balance typed in the Reconcile sheet. */
+    val reconcileNote: String? = null,
     val letterboxdSync: SyncTaskState = SyncTaskState(),
     val letterboxdImport: SyncTaskState = SyncTaskState(),
     /** Transactions still queued for Sheets, or null before it has been checked. */

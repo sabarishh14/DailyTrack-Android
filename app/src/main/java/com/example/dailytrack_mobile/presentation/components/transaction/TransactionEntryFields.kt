@@ -52,9 +52,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.floor
 import com.example.dailytrack_mobile.domain.search.smartSearch
 import com.example.dailytrack_mobile.presentation.screens.money.CategoryEmojis
 import com.example.dailytrack_mobile.presentation.theme.AppTheme
@@ -138,7 +141,8 @@ fun EntryTypeSelector(
     onSelect: (EntryType) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
+    val baseStyle = if (options.size > 2) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyLarge
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .background(
@@ -148,9 +152,24 @@ fun EntryTypeSelector(
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
             .padding(4.dp)
     ) {
+        // One size for every tab: the size the longest label fits its tab at, in
+        // bold (as when selected). With big text or a big Display size the labels
+        // shrink together, in 5% steps, instead of crowding or being cut off.
+        val measurer = rememberTextMeasurer()
+        val labelWidthPx = with(LocalDensity.current) {
+            ((maxWidth - TypeTabGap * (options.size - 1)) / options.size - TypeTabTextPadding * 2).roundToPx()
+        }
+        val labelStyle = remember(options, baseStyle, labelWidthPx) {
+            if (!constraints.hasBoundedWidth || !baseStyle.fontSize.isSp) return@remember baseStyle
+            val widest = options.maxOf {
+                measurer.measure(it.label, baseStyle.copy(fontWeight = FontWeight.Bold), softWrap = false, maxLines = 1).size.width
+            }
+            if (widest <= labelWidthPx) baseStyle
+            else baseStyle.copy(fontSize = baseStyle.fontSize * (floor(labelWidthPx.toFloat() / widest * 20f) / 20f).coerceAtLeast(0.7f))
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(TypeTabGap)
         ) {
             options.forEach { option ->
                 val isSelected = option == selected
@@ -171,21 +190,27 @@ fun EntryTypeSelector(
                         .clip(RoundedCornerShape(12.dp))
                         .background(bg)
                         .clickable { onSelect(option) }
-                        .padding(vertical = if (options.size > 2) 10.dp else 12.dp),
+                        .padding(
+                            horizontal = TypeTabTextPadding,
+                            vertical = if (options.size > 2) 10.dp else 12.dp
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = option.label,
-                        style = (if (options.size > 2) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyLarge)
-                            .copy(fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium),
+                        style = labelStyle.copy(fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium),
                         color = fg,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
         }
     }
 }
+
+private val TypeTabGap = 4.dp
+private val TypeTabTextPadding = 4.dp
 
 // ── Amount ───────────────────────────────────────────────────────────────────
 

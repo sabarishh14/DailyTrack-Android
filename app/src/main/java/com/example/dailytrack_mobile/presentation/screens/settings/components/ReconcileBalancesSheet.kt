@@ -17,8 +17,12 @@ import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Money
 import androidx.compose.material3.*
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,18 +31,21 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dailytrack_mobile.presentation.components.rememberSheetHeight
 import com.example.dailytrack_mobile.presentation.screens.money.AccountInfo
 import com.example.dailytrack_mobile.presentation.screens.settings.SyncTaskState
+import com.example.dailytrack_mobile.presentation.util.Currencies
 import com.example.dailytrack_mobile.presentation.util.Dimens
 import kotlin.math.abs
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Reconcile Balances Sheet — compares each tracked account's ledger balance
-// against the real balance last scanned from UPI screenshots in Drive, and
-// flags whether money needs to move in or out to bring them back in sync.
+// against the real balance (scanned from UPI screenshots in Drive, or typed in
+// by tapping the account), and flags whether money needs to move in or out to
+// bring them back in sync.
 // ─────────────────────────────────────────────────────────────────────────────
 
 private enum class ReconcileStatus { MATCHED, INCREASE, REDUCE, NOT_SCANNED }
@@ -78,10 +85,15 @@ fun ReconcileBalancesSheet(
     isLoadingAccounts: Boolean,
     scanTask: SyncTaskState,
     onScanClicked: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** What happened to the last real balance typed in. */
+    note: String? = null,
+    /** Saves what the bank shows for an account; null clears it. */
+    onSetRealBalance: ((account: String, real: Double?) -> Unit)? = null
 ) {
     val dims = Dimens.current
     val haptic = LocalHapticFeedback.current
+    var typing by remember { mutableStateOf<AccountInfo?>(null) }
     val trackedAccounts = remember(accounts) { accounts.filter { it.balanceTracked } }
     val matchedCount = remember(trackedAccounts) {
         trackedAccounts.count { statusFor(it.balance, it.realBalance) == ReconcileStatus.MATCHED }
@@ -149,10 +161,20 @@ fun ReconcileBalancesSheet(
                     }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Tracked ledger vs. the balance last read from your UPI screenshots.",
+                        text = if (onSetRealBalance != null)
+                            "Tracked ledger vs. what the bank shows: read from your UPI screenshots, or tap an account to type it."
+                        else "Tracked ledger vs. the balance last read from your UPI screenshots.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (note != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = note,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
 
@@ -274,7 +296,10 @@ fun ReconcileBalancesSheet(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(trackedAccounts, key = { it.account }) { account ->
-                                ReconcileAccountRow(account)
+                                ReconcileAccountRow(
+                                    account = account,
+                                    onClick = onSetRealBalance?.let { { typing = account } }
+                                )
                             }
                         }
                     }
@@ -282,81 +307,150 @@ fun ReconcileBalancesSheet(
             }
         }
     }
+
+    typing?.let { account ->
+        RealBalanceDialog(
+            account = account,
+            onSave = { real ->
+                onSetRealBalance?.invoke(account.account, real)
+                typing = null
+            },
+            onDismiss = { typing = null }
+        )
+    }
+}
+
+/** What the bank shows for [account]: type it, change it, or clear it. */
+@Composable
+private fun RealBalanceDialog(account: AccountInfo, onSave: (Double?) -> Unit, onDismiss: () -> Unit) {
+    fun plain(v: Double?) = v?.let { if (it % 1.0 == 0.0) "%.0f".format(it) else "%.2f".format(it) } ?: ""
+    var text by remember { mutableStateOf(plain(account.realBalance)) }
+    val value = text.trim().toDoubleOrNull()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(account.account) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "What the bank app shows for it. Reconcile compares it with the tracked " +
+                        "${formatAmount(account.balance, account.currency)}; the tracked balance stays as it is.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { new ->
+                        val c = new.filter { it.isDigit() || it == '.' }
+                        if (c.count { it == '.' } <= 1) text = c.take(15)
+                    },
+                    label = { Text("Real balance") },
+                    prefix = { Text(Currencies.symbol(account.currency)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(value) }, enabled = value != null) {
+                Text("Save", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            Row {
+                if (account.realBalance != null) {
+                    TextButton(onClick = { onSave(null) }) { Text("Clear", color = MaterialTheme.colorScheme.error) }
+                }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
+        }
+    )
 }
 
 @Composable
-private fun ReconcileAccountRow(account: AccountInfo) {
+private fun ReconcileAccountRow(account: AccountInfo, onClick: (() -> Unit)? = null) {
     val status = statusFor(account.balance, account.realBalance)
     val accent = accentFor(account.account)
+    val shape = RoundedCornerShape(14.dp)
+    val color = MaterialTheme.colorScheme.surfaceContainerHigh
+    val border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
 
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth()
+    if (onClick != null) {
+        Surface(onClick = onClick, shape = shape, color = color, border = border, modifier = Modifier.fillMaxWidth()) {
+            ReconcileRowContent(account, status, accent)
+        }
+    } else {
+        Surface(shape = shape, color = color, border = border, modifier = Modifier.fillMaxWidth()) {
+            ReconcileRowContent(account, status, accent)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReconcileRowContent(account: AccountInfo, status: ReconcileStatus, accent: Color) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.weight(1f)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.weight(1f)
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(accent.copy(alpha = 0.16f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = iconFor(account.account),
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                Icon(
+                    imageVector = iconFor(account.account),
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
 
-                Column {
+            Column {
+                Text(
+                    text = account.account,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                // Wraps the bank's figure under the tracked one when large text leaves no room.
+                FlowRow(
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
-                        text = account.account,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        text = formatAmount(account.balance, account.currency),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        softWrap = false
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
+                    if (account.realBalance != null) {
                         Text(
-                            text = formatAmount(account.balance, account.currency),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "→ " + formatAmount(account.realBalance, account.currency),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false
                         )
-                        if (account.realBalance != null) {
-                            Text(
-                                text = "→",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                            )
-                            Text(
-                                text = formatAmount(account.realBalance, account.currency),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                     }
                 }
             }
-
-            ReconcileStatusChip(status = status, diff = abs(account.balance - (account.realBalance ?: account.balance)), currency = account.currency)
         }
+
+        ReconcileStatusChip(status = status, diff = abs(account.balance - (account.realBalance ?: account.balance)), currency = account.currency)
     }
 }
 
@@ -366,7 +460,7 @@ private fun ReconcileStatusChip(status: ReconcileStatus, diff: Double, currency:
         ReconcileStatus.MATCHED -> Triple("Matched", Color(0xFF2ECC71), Icons.Default.CheckCircle)
         ReconcileStatus.INCREASE -> Triple("Add ${formatAmount(diff, currency)}", Color(0xFF4DABF7), Icons.AutoMirrored.Filled.TrendingUp)
         ReconcileStatus.REDUCE -> Triple("Remove ${formatAmount(diff, currency)}", MaterialTheme.colorScheme.error, Icons.AutoMirrored.Filled.TrendingDown)
-        ReconcileStatus.NOT_SCANNED -> Triple("Not scanned", MaterialTheme.colorScheme.onSurfaceVariant, Icons.Default.HourglassEmpty)
+        ReconcileStatus.NOT_SCANNED -> Triple("Not set", MaterialTheme.colorScheme.onSurfaceVariant, Icons.Default.HourglassEmpty)
     }
 
     Surface(

@@ -1,6 +1,7 @@
 package com.example.dailytrack_mobile.presentation.screens.home
 
 import com.example.dailytrack_mobile.presentation.components.FitText
+import com.example.dailytrack_mobile.presentation.components.OneLineText
 import com.example.dailytrack_mobile.presentation.components.LocalFloatingBarClearance
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -582,10 +583,12 @@ private fun BankAccountsSection(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment     = Alignment.CenterVertically
             ) {
+                // The title gives way (wrapping) so what's on the right keeps its one line.
                 SectionLabel(
                     text       = "BANK BALANCES",
                     isExpanded = isExpanded,
-                    onClick    = { isExpanded = !isExpanded }
+                    onClick    = { isExpanded = !isExpanded },
+                    modifier   = Modifier.weight(1f, fill = false).padding(end = 8.dp)
                 )
 
                 Row(
@@ -595,7 +598,9 @@ private fun BankAccountsSection(
                     Text(
                         text  = "${accounts.size} Accounts",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false
                     )
 
                     // Small toggle: Cards vs List
@@ -689,15 +694,16 @@ private fun BankAccountsSection(
                                 val rows = accounts.chunked(2)
                                 Column(verticalArrangement = Arrangement.spacedBy(dims.itemSpacingMedium)) {
                                     rows.forEach { rowAccounts ->
+                                        // Both cards in a row as tall as the taller, for when a name wraps.
                                         Row(
-                                            modifier              = Modifier.fillMaxWidth(),
+                                            modifier              = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                                             horizontalArrangement = Arrangement.spacedBy(dims.itemSpacingMedium)
                                         ) {
                                             rowAccounts.forEach { account ->
                                                 BankAccountCard(
                                                     account  = account,
                                                     onClick  = onAccountClick?.let { click -> { click(account) } },
-                                                    modifier = Modifier.weight(1f)
+                                                    modifier = Modifier.weight(1f).fillMaxHeight()
                                                 )
                                             }
                                             if (rowAccounts.size < 2) {
@@ -802,11 +808,12 @@ private fun BankAccountRow(account: AccountInfo, onClick: (() -> Unit)? = null) 
                 )
             }
             Column {
+                // Two lines before "…": a long bank name still reads in full at a big Display size.
                 Text(
                     text     = account.account,
                     style    = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color    = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 AccountCaption(account, level)
@@ -868,19 +875,20 @@ private fun BankAccountCard(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // Two lines before "…": a long bank name still reads in full at a big Display size.
                 Text(
                     text     = account.account,
                     style    = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     color    = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
+                // The balance is never cut off: it shrinks a little to fit the card instead.
+                OneLineText(
                     text     = formatMoney(shownAmount(account), account.currency),
                     style    = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     color    = if (level == null || level == BalanceLevel.OK) MaterialTheme.colorScheme.primary else balanceLevelColor(level),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    minFontSize = 10.sp
                 )
                 AccountCaption(account, level)
             }
@@ -917,7 +925,7 @@ private fun CardBudgetCaption(card: AccountInfo, level: BalanceLevel?) {
             },
             style = MaterialTheme.typography.labelSmall,
             color = color,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
         if (budget != null) {
@@ -946,7 +954,7 @@ private fun MinBalanceCaption(account: AccountInfo, level: BalanceLevel?) {
         style = MaterialTheme.typography.labelSmall,
         color = if (level == null || level == BalanceLevel.OK) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
         else balanceLevelColor(level),
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis
     )
 }
@@ -1097,7 +1105,8 @@ private fun InvestmentPortfolioSection(
                     SectionLabel(
                         text       = "INVESTMENT PORTFOLIO",
                         isExpanded = isExpanded,
-                        onClick    = { isExpanded = !isExpanded }
+                        onClick    = { isExpanded = !isExpanded },
+                        modifier   = Modifier.weight(1f, fill = false)
                     )
                     if (isFiltered) {
                         Surface(
@@ -1270,10 +1279,13 @@ private fun FlowSection(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment     = Alignment.CenterVertically
             ) {
+                // The title gives way (wrapping) so the month pill keeps its one line;
+                // otherwise a big Display size left it a letter per line.
                 SectionLabel(
                     text       = title,
                     isExpanded = isExpanded,
-                    onClick    = { isExpanded = !isExpanded }
+                    onClick    = { isExpanded = !isExpanded },
+                    modifier   = Modifier.weight(1f, fill = false).padding(end = 8.dp)
                 )
 
                 Surface(
@@ -1296,7 +1308,9 @@ private fun FlowSection(
                         Text(
                             text  = "${selectedMonth.getDisplayName(TextStyle.SHORT, Locale.getDefault())} $selectedYear",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            softWrap = false
                         )
                         Icon(
                             imageVector        = Icons.Default.ArrowDropDown,
@@ -1380,7 +1394,9 @@ private fun FlowRow(flow: FlowBreakdown, accentColor: Color) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment     = Alignment.CenterVertically
     ) {
+        // The name takes what the amount leaves (wrapping if it must); the amount stays on one line.
         Row(
+            modifier              = Modifier.weight(1f),
             verticalAlignment     = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(dims.itemSpacingLarge)
         ) {
@@ -1404,11 +1420,14 @@ private fun FlowRow(flow: FlowBreakdown, accentColor: Color) {
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
+        Spacer(modifier = Modifier.width(dims.itemSpacingMedium))
         Text(
             text  = if (flow.amount == 0.0) "—" else formatCurrencyFull(flow.amount),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = if (flow.amount == 0.0) MaterialTheme.colorScheme.onSurfaceVariant
-                    else accentColor
+                    else accentColor,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
@@ -1485,13 +1504,15 @@ private fun SectionLabel(
                 ) { onClick() }
         } else modifier
     ) {
+        // Weighted so a long title wraps instead of pushing the chevron out.
         Text(
             text     = text,
             style    = MaterialTheme.typography.labelLarge.copy(
                 fontWeight    = FontWeight.Bold,
                 letterSpacing = 1.5.sp
             ),
-            color    = MaterialTheme.colorScheme.primary
+            color    = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f, fill = false)
         )
         if (isExpanded != null) {
             Icon(

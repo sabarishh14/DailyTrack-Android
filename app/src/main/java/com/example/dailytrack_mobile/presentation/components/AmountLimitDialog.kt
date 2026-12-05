@@ -5,13 +5,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +52,9 @@ fun AmountLimitDialog(
     onSave: (Double?) -> Unit,
     onDismiss: () -> Unit,
     /** The account's currency: the amount is in it. */
-    currency: String = Currencies.HOME
+    currency: String = Currencies.HOME,
+    /** Shows a Delete button for the account itself (Settings → Accounts only). */
+    onDelete: (() -> Unit)? = null
 ) {
     var text by remember { mutableStateOf(current?.let { "%.0f".format(it) } ?: "") }
     val value = text.trim().toDoubleOrNull()
@@ -85,6 +90,7 @@ fun AmountLimitDialog(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (onDelete != null) DeleteAccountButton(onDelete)
             }
         },
         confirmButton = {
@@ -105,6 +111,16 @@ fun AmountLimitDialog(
     )
 }
 
+/** "Delete account", in the error colour: starts deleting the account a dialog is about. */
+@Composable
+fun DeleteAccountButton(onClick: () -> Unit) {
+    TextButton(onClick = onClick) {
+        Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("Delete account", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+    }
+}
+
 /** Set, change or remove how much a credit card should be used for in a month. */
 @Composable
 fun CardBudgetDialog(
@@ -113,7 +129,8 @@ fun CardBudgetDialog(
     budget: Double?,
     onSave: (Double?) -> Unit,
     onDismiss: () -> Unit,
-    currency: String = Currencies.HOME
+    currency: String = Currencies.HOME,
+    onDelete: (() -> Unit)? = null
 ) = AmountLimitDialog(
     account = card,
     icon = Icons.Default.CreditCard,
@@ -124,5 +141,6 @@ fun CardBudgetDialog(
     placeholder = "20000",
     currency = currency,
     onSave = onSave,
-    onDismiss = onDismiss
+    onDismiss = onDismiss,
+    onDelete = onDelete
 )

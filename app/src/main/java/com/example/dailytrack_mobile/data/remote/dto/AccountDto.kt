@@ -21,7 +21,10 @@ data class AccountDto(
     // The currency its balance, minimum and budget are in (Currencies).
     @Json(name = "currency") val currency: String = "INR",
     // Rupees per unit at today's rate, for totals; null when there's no rate.
-    @Json(name = "inr_rate") val inrRate: Double? = null
+    @Json(name = "inr_rate") val inrRate: Double? = null,
+    // Deleted while it still had transactions: hidden, history kept. Only listed
+    // when asked for (getAccountsWithDeleted).
+    @Json(name = "archived") val archived: Boolean = false
 ) {
     /** [amount] of this account's currency in rupees; as-is without a rate. */
     fun toRupees(amount: Double): Double = amount * (inrRate ?: 1.0)
@@ -38,6 +41,19 @@ data class CreateAccountRequestDto(
     @Json(name = "balance") val balance: Double? = null,
     @Json(name = "min_balance") val minBalance: Double? = null,
     @Json(name = "currency") val currency: String? = null
+)
+
+/**
+ * What deleting an account did: [deleted] for good when it had no transactions,
+ * else [archived] (hidden) with its [transactions] kept.
+ */
+@JsonClass(generateAdapter = true)
+data class DeleteAccountResponseDto(
+    @Json(name = "success") val success: Boolean,
+    @Json(name = "message") val message: String? = null,
+    @Json(name = "deleted") val deleted: Boolean = false,
+    @Json(name = "archived") val archived: Boolean = false,
+    @Json(name = "transactions") val transactions: Int = 0
 )
 
 @JsonClass(generateAdapter = true)
