@@ -64,6 +64,7 @@ import com.example.dailytrack_mobile.presentation.screens.money.MoneyState
 import com.example.dailytrack_mobile.presentation.screens.money.MoneyVM
 import com.example.dailytrack_mobile.presentation.screens.money.components.formatShortened
 import com.example.dailytrack_mobile.presentation.util.Dimens
+import com.example.dailytrack_mobile.presentation.util.indianNumber
 import com.example.dailytrack_mobile.presentation.util.formatMoney
 import java.time.Month
 import java.time.format.TextStyle
@@ -124,9 +125,10 @@ private fun formatCurrency(amount: Double): String {
     }
 }
 
+/** "₹12,34,567.89", Indian grouping. */
 private fun formatCurrencyFull(amount: Double): String {
     val prefix = if (amount < 0) "-" else ""
-    return "$prefix₹%,.2f".format(Math.abs(amount))
+    return "$prefix₹${indianNumber(Math.abs(amount), 2)}"
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

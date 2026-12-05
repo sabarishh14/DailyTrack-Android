@@ -287,7 +287,7 @@ fun LoginScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .heightIn(min = 54.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .clickable(enabled = !state.isLoading) {
                                 onAction(LoginAction.OnClearError)

@@ -1,5 +1,6 @@
 package com.example.dailytrack_mobile
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -36,6 +37,7 @@ import com.example.dailytrack_mobile.presentation.screens.settings.SettingsActio
 import com.example.dailytrack_mobile.presentation.screens.settings.SettingsScreen
 import com.example.dailytrack_mobile.presentation.screens.settings.SettingsVM
 import com.example.dailytrack_mobile.presentation.theme.DailyTrackTheme
+import com.example.dailytrack_mobile.presentation.util.DisplayScale
 import com.example.dailytrack_mobile.presentation.util.ProvideAppDimensions
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -58,6 +60,11 @@ class MainActivity : FragmentActivity() {
 
     private var pendingDeepLinkRoute by mutableStateOf<String?>(null)
     private var lastInteractionTime = System.currentTimeMillis()
+
+    // The phone's Display size and Font size, followed only as far as the layouts hold up.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(DisplayScale.wrap(newBase))
+    }
 
     override fun onStart() {
         super.onStart()

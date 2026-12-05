@@ -36,6 +36,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.drawBehind
+import com.example.dailytrack_mobile.presentation.components.FitText
 import com.example.dailytrack_mobile.presentation.components.MonthYearPickerDialog
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -122,10 +123,15 @@ internal fun DonutChart(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
+        // The ring's hole (from the proportions drawn below), less a margin:
+        // the total shrinks to stay inside it rather than run over the ring.
+        val holeFraction = if (isDtOgStyle) 0.96f * 0.58f else 0.92f * 0.64f
+        val totalMaxWidth = minOf(maxWidth, maxHeight) * holeFraction * 0.9f
+
         Canvas(modifier = Modifier.fillMaxSize()) {
             if (isDtOgStyle) {
                 // Flat 2D Donut Chart (DT_OG Theme): Thick annular segments with clean gaps & rounded corners
@@ -201,12 +207,13 @@ internal fun DonutChart(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
+            FitText(
                 text = formatCompact(total),
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.Bold
                 ),
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.widthIn(max = totalMaxWidth)
             )
         }
     }

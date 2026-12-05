@@ -38,6 +38,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.dailytrack_mobile.presentation.components.DailyTrackPullToRefreshBox
+import com.example.dailytrack_mobile.presentation.components.FitText
 import com.example.dailytrack_mobile.presentation.util.Dimens
 import java.time.Month
 import java.time.format.TextStyle
@@ -209,7 +210,9 @@ private fun StatCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(dims.itemSpacingSmall)
         ) {
-            Text(
+            // Three cards share the row, so a big number (or big text) shrinks to fit
+            // instead of breaking over two lines.
+            FitText(
                 text  = value,
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Bold,
@@ -302,7 +305,7 @@ private fun CyclingStatCard(
                 },
                 label = "cycling_value"
             ) { value ->
-                Text(
+                FitText(
                     text  = value,
                     style = MaterialTheme.typography.headlineLarge.copy(
                         fontWeight = FontWeight.Bold,

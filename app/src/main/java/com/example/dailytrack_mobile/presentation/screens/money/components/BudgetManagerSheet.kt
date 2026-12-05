@@ -216,7 +216,7 @@ fun BudgetManagerSheet(
                             top = 12.dp,
                             bottom = 20.dp
                         )
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                 ) {
                     if (isSaving) {
                         CircularProgressIndicator(

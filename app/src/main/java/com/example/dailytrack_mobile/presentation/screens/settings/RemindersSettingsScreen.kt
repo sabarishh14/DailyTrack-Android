@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Alarm
@@ -347,7 +348,7 @@ private fun Pill(text: String, selected: Boolean, enabled: Boolean, circle: Bool
     )
     Box(
         modifier = Modifier
-            .then(if (circle) Modifier.size(38.dp) else Modifier.height(36.dp))
+            .then(if (circle) Modifier.size(38.dp) else Modifier.heightIn(min = 36.dp))
             .clip(CircleShape)
             .background(background)
             .clickable(enabled = enabled, onClick = onClick)

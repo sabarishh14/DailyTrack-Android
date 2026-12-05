@@ -226,7 +226,7 @@ fun AppLockScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                     ) {
                         Text(
                             text = "Unlock",

@@ -273,7 +273,7 @@ fun EditTransactionDialog(
                         enabled = !isUpdating,
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        modifier = Modifier.height(52.dp)
+                        modifier = Modifier.heightIn(min = 52.dp)
                     ) {
                         Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(dims.iconSizeSmall))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -297,7 +297,7 @@ fun EditTransactionDialog(
                         enabled = !isUpdating && entry.isComplete,
                         modifier = Modifier
                             .weight(1f)
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                     ) {
                         if (isUpdating) {
                             CircularProgressIndicator(

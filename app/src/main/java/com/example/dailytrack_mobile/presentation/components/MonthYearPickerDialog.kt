@@ -87,7 +87,7 @@ fun MonthYearPickerDialog(
                     TextButton(
                         onClick = { onSelected(currentMonth, currentYear) },
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        modifier = Modifier.height(32.dp)
+                        modifier = Modifier.heightIn(min = 32.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Today,

@@ -156,7 +156,7 @@ private fun PeopleList(
                 Button(
                     onClick = { onAdd(newEmail); newEmail = "" },
                     enabled = newEmail.isNotBlank() && !state.isSaving,
-                    modifier = Modifier.height(56.dp)
+                    modifier = Modifier.heightIn(min = 56.dp)
                 ) { Text("Add") }
             }
         }

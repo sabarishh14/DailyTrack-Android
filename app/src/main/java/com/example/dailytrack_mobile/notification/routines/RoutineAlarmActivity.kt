@@ -48,6 +48,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -91,6 +92,7 @@ import com.example.dailytrack_mobile.presentation.screens.routines.components.dr
 import com.example.dailytrack_mobile.presentation.screens.routines.components.mix
 import com.example.dailytrack_mobile.presentation.theme.DailyTrackTheme
 import com.example.dailytrack_mobile.presentation.theme.ThemeMode
+import com.example.dailytrack_mobile.presentation.util.DisplayScale
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
@@ -108,6 +110,10 @@ class RoutineAlarmActivity : ComponentActivity() {
     private var alarm by mutableStateOf<RoutineAlarmService.Alarm?>(null)
     private var silenced by mutableStateOf(false)
     private var touched = false
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(DisplayScale.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -412,7 +418,7 @@ private fun ColumnScope.Reminder(
         shape = RoundedCornerShape(32.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .heightIn(min = 64.dp)
     ) {
         Text(
             text = if (alarm.test) "Stop" else "❤️   Done",
@@ -526,7 +532,7 @@ private fun ColumnScope.CheckIn(
             shape = RoundedCornerShape(30.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(60.dp)
+                .heightIn(min = 60.dp)
         ) {
             Text("Done for tonight  ✓", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         }
@@ -657,7 +663,7 @@ private fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = M
         shape = RoundedCornerShape(28.dp),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = Faint, contentColor = Color.White),
-        modifier = modifier.height(56.dp)
+        modifier = modifier.heightIn(min = 56.dp)
     ) {
         Text(text = text, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
     }

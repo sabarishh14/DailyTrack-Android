@@ -388,7 +388,7 @@ private fun AmountOperatorKey(
         shape = RoundedCornerShape(10.dp),
         color = accent.copy(alpha = 0.10f),
         modifier = modifier
-            .height(38.dp)
+            .heightIn(min = 38.dp)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -755,7 +755,7 @@ fun EntrySuggestionBar(
                 TextButton(
                     onClick = onDone,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                    modifier = Modifier.height(32.dp)
+                    modifier = Modifier.heightIn(min = 32.dp)
                 ) {
                     Text(
                         text = "Done",

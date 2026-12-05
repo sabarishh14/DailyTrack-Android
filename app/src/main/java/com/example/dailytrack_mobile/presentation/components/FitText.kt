@@ -17,6 +17,10 @@ import kotlin.math.floor
  * small phone or a big number just make it a little smaller, in 5% steps so a
  * number changing under a finger doesn't make it twitch. Never grows past
  * [style]'s size.
+ *
+ * [sizedFor] is the text the size is worked out for, when it isn't [text]
+ * itself: a number counting up is sized for where it ends, so it doesn't
+ * shrink as it counts.
  */
 @Composable
 fun FitText(
@@ -24,15 +28,16 @@ fun FitText(
     style: TextStyle,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
-    minScale: Float = 0.6f
+    minScale: Float = 0.6f,
+    sizedFor: String = text
 ) {
     BoxWithConstraints(modifier) {
         val measurer = rememberTextMeasurer()
         val maxWidth = constraints.maxWidth
-        val fitted = remember(text, style, maxWidth) {
+        val fitted = remember(sizedFor, style, maxWidth) {
             val size = style.fontSize
             if (maxWidth == Constraints.Infinity || !size.isSp) return@remember style
-            val width = measurer.measure(text = text, style = style, softWrap = false, maxLines = 1).size.width
+            val width = measurer.measure(text = sizedFor, style = style, softWrap = false, maxLines = 1).size.width
             if (width <= maxWidth) return@remember style
             val scale = (floor(maxWidth.toFloat() / width * 20f) / 20f).coerceAtLeast(minScale)
             style.copy(fontSize = size * scale)

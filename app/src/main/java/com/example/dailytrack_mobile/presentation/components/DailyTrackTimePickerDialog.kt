@@ -103,7 +103,7 @@ fun DailyTrackTimePickerDialog(
                                 timePickerState.minute = now.minute
                             },
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                            modifier = Modifier.height(34.dp),
+                            modifier = Modifier.heightIn(min = 34.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant

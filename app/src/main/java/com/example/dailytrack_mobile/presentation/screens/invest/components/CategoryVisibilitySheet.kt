@@ -30,37 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dailytrack_mobile.presentation.components.rememberSheetHeight
 import com.example.dailytrack_mobile.presentation.screens.invest.InvestCategory
+import com.example.dailytrack_mobile.presentation.screens.invest.formatExactCurrency
 import com.example.dailytrack_mobile.presentation.util.Dimens
-import kotlin.math.roundToInt
-
-private fun formatSheetCurrency(amount: Double): String {
-    val isNegative = amount < 0
-    val absAmount = Math.abs(amount)
-    val integerPart = absAmount.toLong()
-    val remainder = ((absAmount - integerPart) * 100).roundToInt()
-    val decimalStr = if (remainder > 0) String.format(java.util.Locale.US, ".%02d", remainder) else ""
-
-    val str = integerPart.toString()
-    val formattedInt = if (str.length <= 3) {
-        str
-    } else {
-        val last3 = str.substring(str.length - 3)
-        val rest = str.substring(0, str.length - 3)
-        val sb = StringBuilder()
-        var count = 0
-        for (i in rest.length - 1 downTo 0) {
-            sb.append(rest[i])
-            count++
-            if (count == 2 && i > 0) {
-                sb.append(',')
-                count = 0
-            }
-        }
-        sb.reverse().toString() + "," + last3
-    }
-    val prefix = if (isNegative) "-₹" else "₹"
-    return "$prefix$formattedInt$decimalStr"
-}
 
 private fun getCategoryIcon(category: InvestCategory): ImageVector {
     return when (category) {
@@ -282,7 +253,7 @@ fun CategoryVisibilitySheet(
 
                                     if (currentVal > 0.0) {
                                         Text(
-                                            text = formatSheetCurrency(currentVal),
+                                            text = formatExactCurrency(currentVal),
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontWeight = FontWeight.Medium
                                             ),

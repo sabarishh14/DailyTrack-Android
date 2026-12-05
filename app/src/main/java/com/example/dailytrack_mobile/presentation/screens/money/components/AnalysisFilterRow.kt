@@ -123,7 +123,7 @@ internal fun AnalysisFilterRow(
                 color = if (filterState.hasActiveFilters) MaterialTheme.colorScheme.primaryContainer
                         else MaterialTheme.colorScheme.surfaceContainerHigh,
                 border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                modifier = Modifier.height(32.dp)
+                modifier = Modifier.heightIn(min = 32.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp),
@@ -448,7 +448,7 @@ internal fun ActiveFilterRemovableChip(
     Surface(
         shape = RoundedCornerShape(dims.buttonCornerRadius - 2.dp),
         color = containerColor,
-        modifier = Modifier.height(32.dp)
+        modifier = Modifier.heightIn(min = 32.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

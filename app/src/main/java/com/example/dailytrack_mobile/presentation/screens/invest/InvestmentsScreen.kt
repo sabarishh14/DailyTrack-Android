@@ -72,7 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.dailytrack_mobile.presentation.components.DailyTrackPullToRefreshBox
 import com.example.dailytrack_mobile.presentation.util.Dimens
-import kotlin.math.roundToInt
+import com.example.dailytrack_mobile.presentation.util.indianNumber
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -87,38 +87,16 @@ internal fun formatCompact(amount: Double): String {
     }
 }
 
+/** "₹12,34,567.89": always with paise. */
 internal fun formatFull(amount: Double): String {
     val prefix = if (amount < 0) "-" else ""
-    return "$prefix₹%,.2f".format(Math.abs(amount))
+    return "$prefix₹${indianNumber(Math.abs(amount), 2)}"
 }
 
+/** "₹12,34,567", or "₹12,34,567.50" when there are paise. */
 internal fun formatExactCurrency(amount: Double): String {
-    val isNegative = amount < 0
-    val absAmount = Math.abs(amount)
-    val integerPart = absAmount.toLong()
-    val remainder = ((absAmount - integerPart) * 100).roundToInt()
-    val decimalStr = if (remainder > 0) String.format(java.util.Locale.US, ".%02d", remainder) else ""
-
-    val str = integerPart.toString()
-    val formattedInt = if (str.length <= 3) {
-        str
-    } else {
-        val last3 = str.substring(str.length - 3)
-        val rest = str.substring(0, str.length - 3)
-        val sb = StringBuilder()
-        var count = 0
-        for (i in rest.length - 1 downTo 0) {
-            sb.append(rest[i])
-            count++
-            if (count == 2 && i > 0) {
-                sb.append(',')
-                count = 0
-            }
-        }
-        sb.reverse().toString() + "," + last3
-    }
-    val prefix = if (isNegative) "-₹" else "₹"
-    return "$prefix$formattedInt$decimalStr"
+    val prefix = if (amount < 0) "-₹" else "₹"
+    return prefix + indianNumber(Math.abs(amount), 2).removeSuffix(".00")
 }
 
 internal fun formatPnl(amount: Double): String {

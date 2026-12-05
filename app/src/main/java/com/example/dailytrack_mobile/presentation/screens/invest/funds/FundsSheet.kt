@@ -91,7 +91,7 @@ import com.example.dailytrack_mobile.presentation.components.rememberSheetHeight
 import com.example.dailytrack_mobile.presentation.screens.invest.InvestColors
 import com.example.dailytrack_mobile.presentation.screens.invest.formatExactCurrency
 import com.example.dailytrack_mobile.presentation.util.Dimens
-import java.text.DecimalFormat
+import com.example.dailytrack_mobile.presentation.util.indianNumber
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -118,7 +118,8 @@ private val StatementTypes = arrayOf(
 )
 
 private val dateText = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.ENGLISH)
-private val unitsText = DecimalFormat("#,##0.###")
+/** Up to three places, Indian grouping: "1,234.567". */
+private fun fundUnits(value: Double): String = indianNumber(value, 3, minDecimals = 0)
 
 private fun money(amount: Double): String = formatExactCurrency(amount.roundToLong().toDouble())
 
@@ -376,7 +377,7 @@ private fun FundCard(fund: FundDto, state: FundsUiState, vm: FundsVM, onPickDate
                         else -> " · SIP ${money(fund.sips.first().amount)}"
                     }
                     Text(
-                        (if (held) "${unitsText.format(fund.units)} units" else "Sold") + folios + sipTag,
+                        (if (held) "${fundUnits(fund.units)} units" else "Sold") + folios + sipTag,
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant
                     )
@@ -724,7 +725,7 @@ private fun AddView(state: FundsUiState, vm: FundsVM, onPickDate: (DateRequest) 
 }
 
 private fun fundLine(fund: FundSearchResultDto): String =
-    listOfNotNull(fund.amc, "NAV ₹" + String.format(Locale.ENGLISH, "%,.2f", fund.nav)).joinToString(" · ")
+    listOfNotNull(fund.amc, "NAV ₹" + indianNumber(fund.nav, 2)).joinToString(" · ")
 
 @Composable
 private fun SearchResult(result: FundSearchResultDto, onClick: () -> Unit) {

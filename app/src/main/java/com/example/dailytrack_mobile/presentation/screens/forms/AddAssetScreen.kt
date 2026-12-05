@@ -32,13 +32,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.dailytrack_mobile.presentation.util.Dimens
+import com.example.dailytrack_mobile.presentation.util.indianNumber
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlin.math.pow
-import kotlin.math.roundToLong
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Asset Category Definition (Matches Web Application Invest Manual Assets)
@@ -85,7 +85,7 @@ private fun rdPosition(installment: Double, rate: Double, start: LocalDate, matu
     return deposited to worth
 }
 
-private fun rupees(amount: Double): String = "₹%,d".format(amount.roundToLong())
+private fun rupees(amount: Double): String = "₹" + indianNumber(amount)
 
 private enum class ActiveDatePicker {
     NONE,

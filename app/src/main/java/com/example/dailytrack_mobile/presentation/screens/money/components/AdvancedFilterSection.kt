@@ -364,7 +364,7 @@ private fun ItemFilterSearchDialog(
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = bg,
-                                modifier = Modifier.height(28.dp)
+                                modifier = Modifier.heightIn(min = 28.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(start = 8.dp, end = 4.dp),
@@ -476,7 +476,7 @@ private fun ItemFilterSearchDialog(
                                                 contentColor = if (isIncluded) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                             ),
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                            modifier = Modifier.height(32.dp)
+                                            modifier = Modifier.heightIn(min = 32.dp)
                                         ) {
                                             Icon(
                                                 imageVector = if (isIncluded) Icons.Default.Check else Icons.Default.Add,
@@ -501,7 +501,7 @@ private fun ItemFilterSearchDialog(
                                                 contentColor = if (isExcluded) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onSurfaceVariant
                                             ),
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                            modifier = Modifier.height(32.dp)
+                                            modifier = Modifier.heightIn(min = 32.dp)
                                         ) {
                                             Icon(
                                                 imageVector = if (isExcluded) Icons.Default.Close else Icons.Default.Remove,

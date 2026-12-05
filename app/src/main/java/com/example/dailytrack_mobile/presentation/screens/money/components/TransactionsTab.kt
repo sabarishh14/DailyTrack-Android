@@ -615,7 +615,7 @@ private fun ActiveFiltersChipRow(
             shape = RoundedCornerShape(dims.buttonCornerRadius - 2.dp),
             color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
-            modifier = Modifier.height(32.dp)
+            modifier = Modifier.heightIn(min = 32.dp)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -749,7 +749,7 @@ private fun ActiveFilterChipItem(
     Surface(
         shape = RoundedCornerShape(dims.buttonCornerRadius - 2.dp),
         color = containerColor,
-        modifier = Modifier.height(32.dp)
+        modifier = Modifier.heightIn(min = 32.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

@@ -147,7 +147,7 @@ fun CinemaMovieCard(
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
                         color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.height(32.dp)
+                        modifier = Modifier.heightIn(min = 32.dp)
                     ) {
                         Box(Modifier.padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
                             BasicTextField(
@@ -207,7 +207,7 @@ fun MovieSuggestionBar(
                 TextButton(
                     onClick = onDone,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                    modifier = Modifier.height(32.dp)
+                    modifier = Modifier.heightIn(min = 32.dp)
                 ) {
                     Text("Done", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                 }

@@ -75,7 +75,7 @@ import com.example.dailytrack_mobile.presentation.screens.invest.InvestColors
 import com.example.dailytrack_mobile.presentation.screens.invest.components.PageHeader
 import com.example.dailytrack_mobile.presentation.screens.invest.formatExactCurrency
 import com.example.dailytrack_mobile.presentation.util.Dimens
-import java.text.DecimalFormat
+import com.example.dailytrack_mobile.presentation.util.indianNumber
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -91,10 +91,11 @@ import kotlin.math.roundToLong
 private val dateText = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 private val fieldDate = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.ENGLISH)
 private val quotedText = DateTimeFormatter.ofPattern("d MMM, h:mm a", Locale.ENGLISH)
-private val qtyText = DecimalFormat("#,##0.####")
+/** Up to four places, Indian grouping: "1,500.25". */
+private fun qty(value: Double): String = indianNumber(value, 4, minDecimals = 0)
 
 private fun money(amount: Double): String = formatExactCurrency(amount.roundToLong().toDouble())
-private fun price(amount: Double): String = "₹" + String.format(Locale.ENGLISH, "%,.2f", amount)
+private fun price(amount: Double): String = "₹" + indianNumber(amount, 2)
 private fun signedMoney(amount: Double): String = (if (amount >= 0) "+" else "-") + money(abs(amount))
 private fun percent(value: Double): String = String.format(Locale.ENGLISH, "%+.1f%%", value)
 private fun gainColor(value: Double): Color = if (value >= 0) InvestColors.GainGreen else InvestColors.LossRed
@@ -265,7 +266,7 @@ private fun StockCard(stock: StockDto, state: StocksUiState, vm: StocksVM, onPic
                 Column(modifier = Modifier.weight(1f).alpha(if (held) 1f else 0.6f)) {
                     Text(stock.symbol, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.onSurface)
                     Text(
-                        if (held) "${qtyText.format(stock.quantity)} · avg ${stock.avgPrice?.let(::price) ?: "—"}" else "Sold",
+                        if (held) "${qty(stock.quantity)} · avg ${stock.avgPrice?.let(::price) ?: "—"}" else "Sold",
                         style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
@@ -291,7 +292,7 @@ private fun StockCard(stock: StockDto, state: StocksUiState, vm: StocksVM, onPic
                             modifier = Modifier.widthIn(min = 56.dp)
                         )
                         Column(Modifier.weight(1f)) {
-                            Text("${qtyText.format(t.quantity)} at ${price(t.price)}", style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                            Text("${qty(t.quantity)} at ${price(t.price)}", style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
                             Text(runCatching { LocalDate.parse(t.date).format(dateText) }.getOrDefault(t.date), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                         }
                         if (confirm == Confirm.DeleteTrade(t.id)) {

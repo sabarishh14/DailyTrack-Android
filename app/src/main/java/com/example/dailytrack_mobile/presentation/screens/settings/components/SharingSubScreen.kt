@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -147,7 +148,7 @@ internal fun SharingSubScreen(
                             Button(
                                 onClick = { viewModel.share(email, picked); email = "" },
                                 enabled = email.isNotBlank() && !state.busy,
-                                modifier = Modifier.height(56.dp)
+                                modifier = Modifier.heightIn(min = 56.dp)
                             ) { Text("Share") }
                         }
                         ModuleChips(picked) { id -> picked = if (id in picked) picked - id else picked + id }
@@ -258,7 +259,7 @@ fun ViewingBar(owner: String, onBack: () -> Unit) {
         )
         Text(" · view only", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         Spacer(Modifier.weight(1f))
-        FilledTonalButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp), modifier = Modifier.height(32.dp)) {
+        FilledTonalButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp), modifier = Modifier.heightIn(min = 32.dp)) {
             Text("Back to mine", style = MaterialTheme.typography.labelMedium)
         }
     }

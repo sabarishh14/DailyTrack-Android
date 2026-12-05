@@ -476,7 +476,7 @@ fun RoutineEditorScreen(
             enabled = !state.isSaving,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .heightIn(min = 52.dp)
         ) {
             if (state.isSaving) {
                 CircularProgressIndicator(

@@ -61,6 +61,7 @@ import com.example.dailytrack_mobile.presentation.screens.invest.InvestState
 import com.example.dailytrack_mobile.presentation.screens.invest.formatExactCurrency
 import com.example.dailytrack_mobile.presentation.screens.invest.formatPointDate
 import com.example.dailytrack_mobile.presentation.util.Dimens
+import com.example.dailytrack_mobile.presentation.util.indianNumber
 import java.text.DecimalFormat
 import java.time.LocalDate
 import kotlin.math.abs
@@ -1232,17 +1233,16 @@ private fun monogram(symbol: String): String {
     }.uppercase()
 }
 
-private val quantityFormat = DecimalFormat("#,##0.##")
-private val priceFormat = DecimalFormat("#,##0.00")
 private val oneDecimalFormat = DecimalFormat("0.0")
 
-internal fun quantity(value: Double): String = quantityFormat.format(value)
+/** Up to two places, Indian grouping: "1,250.5". */
+internal fun quantity(value: Double): String = indianNumber(value, 2, minDecimals = 0)
 
 private fun signedQuantity(value: Double): String =
-    (if (value >= 0) "+" else "-") + quantityFormat.format(abs(value))
+    (if (value >= 0) "+" else "-") + quantity(abs(value))
 
 /** Per-unit prices keep paise; they matter at that scale. */
-internal fun price(value: Double): String = "₹${priceFormat.format(value)}"
+internal fun price(value: Double): String = "₹${indianNumber(value, 2)}"
 
 private fun signedPrice(value: Double): String = (if (value >= 0) "+" else "-") + price(abs(value))
 

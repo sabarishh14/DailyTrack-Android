@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -43,6 +44,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -77,6 +79,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.dailytrack_mobile.data.vault.VaultCrypto
 import com.example.dailytrack_mobile.data.vault.VaultUi
 import com.example.dailytrack_mobile.data.vault.VaultWords
+import com.example.dailytrack_mobile.presentation.components.FitText
 import com.example.dailytrack_mobile.presentation.components.FullScreenPage
 import com.example.dailytrack_mobile.presentation.components.navigationBarPadding
 import com.example.dailytrack_mobile.presentation.screens.invest.components.PageHeader
@@ -179,7 +182,7 @@ private fun VaultPage(vm: VaultVM, onDismiss: () -> Unit) {
                 else -> Button(
                     onClick = { turningOn = true },
                     enabled = ui.state != "unknown" && !ui.moving,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) { Text("Turn on", fontWeight = FontWeight.SemiBold) }
             }
@@ -330,11 +333,11 @@ private fun TurnOnFlow(vm: VaultVM, ui: VaultUi, onCancel: () -> Unit, onDone: (
             busy?.let { Progress(it) }
             error?.let { ErrorText(it) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onCancel, enabled = !working, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp)) { Text("Cancel") }
+                OutlinedButton(onClick = onCancel, enabled = !working, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text("Cancel") }
                 Button(
                     onClick = { if (hasKeys) vm.turnOn(pass, code, remember, onDone) else step = 2 },
                     enabled = !working && VaultVM.longEnough(pass) && (hasKeys || VaultVM.same(pass, again)),
-                    modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)
                 ) { Text(if (hasKeys) "Lock" else "Next", fontWeight = FontWeight.SemiBold) }
             }
         } else {
@@ -352,12 +355,19 @@ private fun TurnOnFlow(vm: VaultVM, ui: VaultUi, onCancel: () -> Unit, onDone: (
             )
             error?.let { ErrorText("$it Your investments weren't changed.") }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { step = 1 }, enabled = !working, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp)) { Text("Back") }
+                OutlinedButton(onClick = { step = 1 }, enabled = !working, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text("Back") }
                 Button(
                     onClick = { vm.turnOn(pass, code, remember, onDone) },
                     enabled = saved && !working,
-                    modifier = Modifier.weight(1.4f).height(48.dp), shape = RoundedCornerShape(14.dp)
-                ) { Text(if (working) "Locking…" else "Lock my investments", fontWeight = FontWeight.SemiBold, maxLines = 1) }
+                    modifier = Modifier.weight(1.4f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)
+                ) {
+                    // Shares the row with Back, so the long label shrinks to fit instead of being cut off.
+                    FitText(
+                        text = if (working) "Locking…" else "Lock my investments",
+                        style = LocalTextStyle.current.copy(fontWeight = FontWeight.SemiBold),
+                        minScale = 0.7f
+                    )
+                }
             }
         }
     }
@@ -508,7 +518,7 @@ private fun UnlockForm(vm: VaultVM, onDone: () -> Unit = {}) {
         Button(
             onClick = { vm.unlock(secret, recovery, remember, onDone) },
             enabled = busy == null && secret.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp), shape = RoundedCornerShape(14.dp)
         ) {
             if (busy != null) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
             else Text("Unlock", fontWeight = FontWeight.SemiBold)

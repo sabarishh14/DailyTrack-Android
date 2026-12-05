@@ -633,7 +633,7 @@ fun OnlineMediaResultCard(
                 FilledTonalButton(
                     onClick = onAddClick,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    modifier = Modifier.height(32.dp)
+                    modifier = Modifier.heightIn(min = 32.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,

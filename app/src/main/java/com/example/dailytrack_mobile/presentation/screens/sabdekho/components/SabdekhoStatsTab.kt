@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.dailytrack_mobile.data.remote.dto.*
+import com.example.dailytrack_mobile.presentation.components.FitText
 import com.example.dailytrack_mobile.presentation.components.LocalFloatingBarClearance
 import com.example.dailytrack_mobile.presentation.screens.sabdekho.SabdekhoAction
 import com.example.dailytrack_mobile.presentation.screens.sabdekho.SabdekhoState
@@ -741,14 +742,14 @@ private fun StatsHero(
                 },
                 label = "statsHeroYear"
             ) { shown ->
-                Text(
+                FitText(
                     text = if (shown == "all") "All Time" else shown,
                     style = MaterialTheme.typography.displayLarge.copy(
                         fontWeight = FontWeight.Black,
                         letterSpacing = (-2).sp
                     ),
                     color = colors.onPrimaryContainer,
-                    maxLines = 1
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 )
             }
             Text(
@@ -1011,7 +1012,8 @@ private fun HeadlineTile(item: Headline, modifier: Modifier = Modifier) {
             if (item.value == null) {
                 Text(text = "—", style = numberStyle, color = colors.onSurface)
             } else {
-                CountUpText(item.value, item.decimals, numberStyle, colors.onSurface)
+                // Weighted so the icon beside it is measured first and keeps its room.
+                CountUpText(item.value, item.decimals, numberStyle, colors.onSurface, Modifier.weight(1f, fill = false))
             }
             if (item.icon != null) {
                 Spacer(Modifier.width(6.dp))
@@ -1030,7 +1032,7 @@ private fun HeadlineTile(item: Headline, modifier: Modifier = Modifier) {
 
 /** Counts up the first time a value is shown; scrolling back to it doesn't replay. */
 @Composable
-private fun CountUpText(target: Double, decimals: Int, style: TextStyle, color: Color) {
+private fun CountUpText(target: Double, decimals: Int, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
     var played by rememberSaveable(target) { mutableStateOf(false) }
     val value = remember(target) { Animatable(if (played) target.toFloat() else 0f) }
     LaunchedEffect(target) {
@@ -1039,7 +1041,15 @@ private fun CountUpText(target: Double, decimals: Int, style: TextStyle, color: 
             played = true
         }
     }
-    Text(text = formatNumber(value.value.toDouble(), decimals), style = style, color = color, maxLines = 1)
+    // Two tiles share a row: a long number shrinks to fit (sized for where it ends,
+    // so it doesn't shrink as it counts) rather than being cut off.
+    FitText(
+        text = formatNumber(value.value.toDouble(), decimals),
+        style = style,
+        color = color,
+        modifier = modifier,
+        sizedFor = formatNumber(target, decimals)
+    )
 }
 
 /** "142 films → 11.8 per month → 2.7 per week". */
